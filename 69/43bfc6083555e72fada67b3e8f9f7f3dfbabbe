@@ -1,0 +1,16 @@
+talks/2027-cfgmgmtcamp/pages/01-intro.md
+  h_4db53f42b9be42 46,53-57
+talks/2027-cfgmgmtcamp/pnpm-lock.yaml
+  h_4db53f42b9be42 9-11,95-99,149-165
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6943bfc6083555e72fada67b3e8f9f7f3dfbabbe",
+  "prompts": {},
+  "humans": {
+    "h_4db53f42b9be42": {
+      "author": "Trevor Vaughan <peiriannydd@gmail.com>"
+    }
+  }
+}
