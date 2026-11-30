@@ -43,14 +43,18 @@ layout: section
 </div>
 <div>
 <div class="flex items-center gap-6 mb-4">
-<div class="w-28 h-28 rounded-full shrink-0 grid place-items-center font-sans text-4xl font-700 text-white" style="background: var(--ov-muted)">TV</div>
+<img src="../assets/trevor-vaughan.png" alt="Trevor Vaughan" class="w-28 h-28 rounded-full object-cover shrink-0">
 <div>
 <div class="text-3xl font-700">Trevor Vaughan</div>
 <div class="text-lg" style="color: var(--ov-muted)">openvox-ca maintainer</div>
 </div>
 </div>
 
-- Bio to come
+- Puppet hacker since 2007-ish
+- Original creator of the System Integrity Management Platform
+  - Now Sicura
+- Maintainer of controversial opinions
+- Part of the Red Hat Product Security Team
 
 </div>
 </div>
