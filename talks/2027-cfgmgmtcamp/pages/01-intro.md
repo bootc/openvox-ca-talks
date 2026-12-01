@@ -19,8 +19,6 @@ layout: section
 
 # Intro
 
-<!-- Who we are, what openvox-ca is. -->
-
 ---
 
 # About us
@@ -46,15 +44,23 @@ layout: section
 <img src="../assets/trevor-vaughan.png" alt="Trevor Vaughan" class="w-28 h-28 rounded-full object-cover shrink-0">
 <div>
 <div class="text-3xl font-700">Trevor Vaughan</div>
-<div class="text-lg" style="color: var(--ov-muted)">openvox-ca maintainer</div>
+<div class="text-lg" style="color: var(--ov-muted)">openvox-ca creator</div>
 </div>
 </div>
 
+- Product Security at Red Hat
 - Puppet hacker since 2007-ish
-- Original creator of the System Integrity Management Platform
-  - Now Sicura
+- Created [SIMP](https://github.com/simp) - now [Sicura](https://www.sicura.us/)
 - Maintainer of controversial opinions
-- Part of the Red Hat Product Security Team
 
 </div>
+</div>
+
+---
+
+# The fine print
+
+<div class="flex flex-col items-center justify-center text-center" style="height: calc(100% - 7rem)">
+<div class="text-3xl max-w-3xl" style="line-height: 1.4">The views in this talk are our own.<br/>They don’t represent our employers, past or present.</div>
+<div class="mt-10" style="color: var(--ov-muted)">The controversial ones are maintained by Trevor...</div>
 </div>

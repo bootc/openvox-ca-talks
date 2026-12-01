@@ -27,5 +27,9 @@ src: ./pages/03-openvox-ca.md
 ---
 
 ---
-src: ./pages/04-end.md
+src: ./pages/04-how-its-built.md
+---
+
+---
+src: ./pages/05-end.md
 ---

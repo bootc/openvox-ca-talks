@@ -4,8 +4,6 @@ layout: section
 
 # Architecture and compatibility
 
-<!-- Drop-in replacement story: minimal reconfiguration for existing deployments. -->
-
 ---
 
 # Where it fits
@@ -26,8 +24,18 @@ flowchart LR
 
 </div>
 
-- The same layout as a scaled-out OpenVox install, with openvox-ca as the dedicated CA server ([betadots: Scaling Puppet Infrastructure](https://dev.to/betadots/scaling-puppet-infrastructure-3p2o))
-- Separate CA server already? Agents need **no** changes. Single server today? Agents need `ca_server`
+<div class="grid grid-cols-2 gap-5 mt-2">
+<div class="rounded-xl px-5 py-3" style="background: var(--ov-code-bg); border-left: 6px solid var(--ov-orange)">
+<div class="flex items-center gap-3 text-xl font-700"><div class="i-ph-check-circle-duotone text-3xl shrink-0" style="color: var(--ov-orange)" />Separate CA server already?</div>
+<div class="mt-2 text-base" style="color: var(--ov-muted)">Agents need <b>no</b> changes</div>
+</div>
+<div class="rounded-xl px-5 py-3" style="background: var(--ov-code-bg); border-left: 6px solid var(--ov-orange)">
+<div class="flex items-center gap-3 text-xl font-700"><div class="i-ph-arrows-clockwise-duotone text-3xl shrink-0" style="color: var(--ov-orange)" />Single server today?</div>
+<div class="mt-2 text-base" style="color: var(--ov-muted)">Agents only need <code>ca_server</code></div>
+</div>
+</div>
+
+<div class="mt-3 pr-20 text-sm" style="color: var(--ov-muted)">The same layout as a scaled-out OpenVox install (<a href="https://dev.to/betadots/scaling-puppet-infrastructure-3p2o">betadots: Scaling Puppet Infrastructure</a>)</div>
 
 <!--
 - Nothing new here architecturally: scaling OpenVox (or Puppet) beyond one server already means compilers with the CA service disabled (`certificate-authority-disabled-service` in `services.d/ca.cfg`) behind a load balancer, plus a single dedicated CA server. openvox-ca simply is that CA server.
@@ -45,26 +53,26 @@ Source: openvox-ca [`docs/migrating-from-puppet-server.md`](https://github.com/v
 <div class="grid grid-cols-2 gap-12">
 <div>
 
-### On the wire
+### <span class="i-ph-plugs-connected-duotone inline-block align-middle mr-1" style="color: var(--ov-orange)"></span> On the wire
 
-- The same CA HTTP API: all 13 endpoints that agents and OpenVox Server use (Puppet's too)
-- Served at `/puppet-ca/v1/…`, as today
-- Same defaults as a stock `auth.conf`: status is admin-only, CSR alt names off
+- Same CA HTTP API, Puppet's too
+- Same `/puppet-ca/v1/…` path
+- Same `auth.conf` defaults
 - `openvox-ca-ctl` mirrors `puppetserver ca`
-- Autosigning: the same `true`, allow-list and policy-executable modes
+- Same three autosign modes
 
 </div>
 <div>
 
-### On disk
+### <span class="i-ph-hard-drives-duotone inline-block align-middle mr-1" style="color: var(--ov-orange)"></span> On disk
 
 | OpenVox Server | openvox-ca |
 | --- | --- |
-| `ca_crt.pem`, `ca_crl.pem` | same |
-| `requests/`, `signed/` | same |
-| `ca_key.pem` | same |
-| `inventory.txt` | same format |
-| `serial` | left alone |
+| `ca_crt.pem`, `ca_crl.pem` | <span class="i-ph-check-bold inline-block align-middle mr-1" style="color: var(--ov-orange)"></span>same |
+| `requests/`, `signed/` | <span class="i-ph-check-bold inline-block align-middle mr-1" style="color: var(--ov-orange)"></span>same |
+| `ca_key.pem` | <span class="i-ph-check-bold inline-block align-middle mr-1" style="color: var(--ov-orange)"></span>same |
+| `inventory.txt` | <span class="i-ph-check-bold inline-block align-middle mr-1" style="color: var(--ov-orange)"></span>same format |
+| `serial` | <span class="i-ph-minus-bold inline-block align-middle mr-1" style="color: var(--ov-muted)"></span>left alone |
 
 </div>
 </div>
@@ -89,6 +97,8 @@ Sources: [README: Features](https://github.com/voxpupuli/openvox-ca/blob/main/RE
 
 # Inside openvox-ca
 
+<!-- REFRESH-BEFORE-TALK: FIPS build: “BoringCrypto today”. As of 2026-12-01: BoringCrypto; native Go FIPS module not yet adopted. Recompute: `gh issue view 330 -R voxpupuli/openvox-ca --json state,closedAt`. If #330 is closed, check the release notes and update this slide and its FIPS notes, including the CMVP certificate statuses. -->
+
 ```mermaid {scale: 0.8}
 %%{init: {'themeVariables': {'edgeLabelBackground': '#f4f0ea'}}}%%
 flowchart LR
@@ -96,7 +106,7 @@ flowchart LR
   subgraph proc ["openvox-ca"]
     fe["frontend<br/>HTTP API, mTLS"]
     signer["signer<br/>CA key"]:::accent
-    fe -- "digest → signature" --> signer
+    fe <-- "digest out, signature back" --> signer
   end
   fe --> store[("storage")]
   signer --> key[("key custody")]
@@ -104,9 +114,10 @@ flowchart LR
 ```
 
 - The network-facing process never holds the CA key
-- **Storage:** filesystem (drop-in), SQLite, PostgreSQL, MySQL, etcd, Redis
-- **Key custody:** file, encrypted file, or OpenBao Transit
-- One static Go binary with standard-library crypto; separate FIPS builds (BoringCrypto today)
+- Separate FIPS builds (BoringCrypto today)
+
+<div class="flex items-center gap-2 flex-wrap mt-3"><span class="i-ph-database-duotone text-2xl" style="color: var(--ov-orange)"></span><span class="font-700 mr-2">Storage</span><span class="px-2.5 py-0.5 rounded-full text-base" style="background: var(--ov-code-bg)">filesystem (drop-in)</span><span class="px-2.5 py-0.5 rounded-full text-base" style="background: var(--ov-code-bg)">SQLite</span><span class="px-2.5 py-0.5 rounded-full text-base" style="background: var(--ov-code-bg)">PostgreSQL</span><span class="px-2.5 py-0.5 rounded-full text-base" style="background: var(--ov-code-bg)">MySQL</span><span class="px-2.5 py-0.5 rounded-full text-base" style="background: var(--ov-code-bg)">etcd</span><span class="px-2.5 py-0.5 rounded-full text-base" style="background: var(--ov-code-bg)">Redis</span></div>
+<div class="flex items-center gap-2 flex-wrap mt-3"><span class="i-ph-key-duotone text-2xl" style="color: var(--ov-orange)"></span><span class="font-700 mr-2">Key custody</span><span class="px-2.5 py-0.5 rounded-full text-base" style="background: var(--ov-code-bg)">file</span><span class="px-2.5 py-0.5 rounded-full text-base" style="background: var(--ov-code-bg)">encrypted file</span><span class="px-2.5 py-0.5 rounded-full text-base" style="background: var(--ov-code-bg)">OpenBao Transit</span></div>
 
 <!--
 - The default topology is three processes:
@@ -134,23 +145,37 @@ Sources: [CA key security: process isolation](https://github.com/voxpupuli/openv
 
 # Migrating in four steps
 
-<div class="grid grid-cols-2 gap-12">
-<div>
-
-1. Back up the CA directory
-2. Disable the CA service in OpenVox Server (and set `ca_server` on agents, if it was a single server)
-3. Start openvox-ca on the **same** CA directory: no import
-4. Run `puppet agent --test` and check
-
+<div class="grid grid-cols-4 gap-5 mt-10">
+<div class="rounded-xl p-4 text-center" style="background: var(--ov-code-bg)">
+<div class="w-11 h-11 mx-auto -mt-9 rounded-full flex items-center justify-center text-xl font-700 border-4" style="border-color: var(--ov-orange); background: var(--ov-paper)">1</div>
+<div class="mt-2 text-base leading-snug">Back up the CA directory</div>
 </div>
-<div>
+<div class="rounded-xl p-4 text-center" style="background: var(--ov-code-bg)">
+<div class="w-11 h-11 mx-auto -mt-9 rounded-full flex items-center justify-center text-xl font-700 border-4" style="border-color: var(--ov-orange); background: var(--ov-paper)">2</div>
+<div class="mt-2 text-base leading-snug">Disable the CA service in OpenVox Server <span style="color: var(--ov-muted)">(and set <code>ca_server</code> on agents, if it was a single server)</span></div>
+</div>
+<div class="rounded-xl p-4 text-center" style="background: var(--ov-code-bg)">
+<div class="w-11 h-11 mx-auto -mt-9 rounded-full flex items-center justify-center text-xl font-700 border-4" style="border-color: var(--ov-orange); background: var(--ov-paper)">3</div>
+<div class="mt-2 text-base leading-snug">Start openvox-ca on the <b>same</b> CA directory: no import</div>
+</div>
+<div class="rounded-xl p-4 text-center" style="background: var(--ov-code-bg)">
+<div class="w-11 h-11 mx-auto -mt-9 rounded-full flex items-center justify-center text-xl font-700 border-4" style="border-color: var(--ov-orange); background: var(--ov-paper)">4</div>
+<div class="mt-2 text-base leading-snug">Run <code class="whitespace-nowrap">puppet agent --test</code> and check</div>
+</div>
+</div>
 
-**Rollback:** stop openvox-ca and switch OpenVox Server's CA back on. Same directory, no changes.
-
-**Coming back:** run `openvox-ca rebuild-inventory-hmac` first, if OpenVox Server signed anything meanwhile.
-
-The whole round trip is tested in CI against a real OpenVox Server.
-
+<div class="grid grid-cols-3 gap-5 mt-6">
+<div class="rounded-xl px-5 py-3" style="background: var(--ov-code-bg); border-left: 6px solid var(--ov-orange)">
+<div class="flex items-center gap-3 text-xl font-700"><div class="i-ph-arrow-u-up-left-duotone text-3xl shrink-0" style="color: var(--ov-orange)" />Rollback</div>
+<div class="mt-1 text-sm" style="color: var(--ov-muted)">Stop openvox-ca and switch OpenVox Server’s CA back on. Same directory, no changes.</div>
+</div>
+<div class="rounded-xl px-5 py-3" style="background: var(--ov-code-bg); border-left: 6px solid var(--ov-orange)">
+<div class="flex items-center gap-3 text-xl font-700"><div class="i-ph-arrow-counter-clockwise-duotone text-3xl shrink-0" style="color: var(--ov-orange)" />Coming back</div>
+<div class="mt-1 text-sm" style="color: var(--ov-muted)">Run <code>openvox-ca rebuild-inventory-hmac</code> first, if OpenVox Server signed anything meanwhile.</div>
+</div>
+<div class="rounded-xl px-5 py-3" style="background: var(--ov-code-bg); border-left: 6px solid var(--ov-orange)">
+<div class="flex items-center gap-3 text-xl font-700"><div class="i-ph-seal-check-duotone text-3xl shrink-0" style="color: var(--ov-orange)" />Tested in CI</div>
+<div class="mt-1 text-sm" style="color: var(--ov-muted)">The whole round trip, against a real OpenVox Server.</div>
 </div>
 </div>
 
@@ -171,14 +196,29 @@ Sources: [Migration guide](https://github.com/voxpupuli/openvox-ca/blob/main/doc
 
 # Deliberate differences
 
-- **Random 128-bit serial numbers**, following CA/Browser Forum practice: unpredictable, not a counter. The old `serial` file is ignored
-- **Admin access by CN allow list** in configuration, now recommended. `pp_cli_auth` is still supported where wanted
-- **Authorisation extensions in a CSR are stripped**, not signed: there's no `allow-authorization-extensions`
-- **Renewal only for certificates this CA issued** and hasn't revoked
+<div class="grid grid-cols-2 gap-5">
+<div class="rounded-xl p-5" style="background: var(--ov-code-bg); border-left: 6px solid var(--ov-orange)">
+<div class="flex items-center gap-3 text-xl font-700"><div class="i-ph-shuffle-duotone text-3xl shrink-0" style="color: var(--ov-orange)" />Random 128-bit serial numbers</div>
+<div class="mt-2 text-base" style="color: var(--ov-muted)">Unpredictable, not a counter, following CA/Browser Forum practice. The old <code>serial</code> file is ignored.</div>
+</div>
+<div class="rounded-xl p-5" style="background: var(--ov-code-bg); border-left: 6px solid var(--ov-orange)">
+<div class="flex items-center gap-3 text-xl font-700"><div class="i-ph-identification-card-duotone text-3xl shrink-0" style="color: var(--ov-orange)" />Admin access by CN allow list</div>
+<div class="mt-2 text-base" style="color: var(--ov-muted)">Set in configuration, and now recommended. <code>pp_cli_auth</code> is still supported where wanted.</div>
+</div>
+<div class="rounded-xl p-5" style="background: var(--ov-code-bg); border-left: 6px solid var(--ov-orange)">
+<div class="flex items-center gap-3 text-xl font-700"><div class="i-ph-prohibit-duotone text-3xl shrink-0" style="color: var(--ov-orange)" />No authorisation extensions</div>
+<div class="mt-2 text-base" style="color: var(--ov-muted)">Stripped from CSRs and never signed, whatever the configuration</div>
+</div>
+<div class="rounded-xl p-5" style="background: var(--ov-code-bg); border-left: 6px solid var(--ov-orange)">
+<div class="flex items-center gap-3 text-xl font-700"><div class="i-ph-arrows-clockwise-duotone text-3xl shrink-0" style="color: var(--ov-orange)" />Renewal only for its own certificates</div>
+<div class="mt-2 text-base" style="color: var(--ov-muted)">Ones this CA issued and hasn’t revoked</div>
+</div>
+</div>
 
-<div class="mt-8 text-lg" style="color: var(--ov-muted)">
+<div class="mt-8 pr-16 text-lg flex items-center gap-3" style="color: var(--ov-muted)">
+<span class="i-ph-seal-check-duotone text-3xl shrink-0" style="color: var(--ov-orange)"></span>
 
-API checked against a contract recorded from OpenVox Server, and tested end to end with real OpenVox 8 and 9 agents, OpenVox Server (CA disabled) and OpenVoxDB.
+API checked against a contract recorded from OpenVox Server.
 
 </div>
 
@@ -190,7 +230,7 @@ API checked against a contract recorded from OpenVox Server, and tested end to e
 - **Authorisation extensions:** OpenVox Server refuses a CSR carrying `ppAuthCertExt` extensions (`1.3.6.1.4.1.34380.1.3.*`, e.g. `pp_authorization`, `pp_auth_role`) unless `allow-authorization-extensions` is on, and then signs them. openvox-ca always strips them and signs the rest, with a `WARN`. It also drops extensions outside Puppet's OID arcs (which OpenVox still uses), where OpenVox Server refuses the CSR.
 - **Renewal:** re-reads the CRL from storage, so revoking can't be outrun by renewing on a replica that hasn't synced yet.
 - None of these changes a stock deployment; they bite only where something had been relaxed.
-- The API contract suite ([#415](https://github.com/voxpupuli/openvox-ca/pull/415)) replays 54 fixtures recorded from OpenVox Server; each remaining difference carries an exception with its reason. Recent parity fixes: duplicate CSRs refused as OpenVox Server does ([#462](https://github.com/voxpupuli/openvox-ca/pull/462)), renewal recreating the original certificate ([#471](https://github.com/voxpupuli/openvox-ca/pull/471)), 404 for revoking an unknown subject ([#372](https://github.com/voxpupuli/openvox-ca/pull/372)), 409 for signing with no CSR ([#486](https://github.com/voxpupuli/openvox-ca/pull/486)).
+- The API contract suite ([#415](https://github.com/voxpupuli/openvox-ca/pull/415)) replays 55 fixtures recorded from OpenVox Server; each remaining difference carries an exception with its reason. Recent parity fixes: duplicate CSRs refused as OpenVox Server does ([#462](https://github.com/voxpupuli/openvox-ca/pull/462)), renewal recreating the original certificate ([#471](https://github.com/voxpupuli/openvox-ca/pull/471)), 404 for revoking an unknown subject ([#372](https://github.com/voxpupuli/openvox-ca/pull/372)), 409 for signing with no CSR ([#486](https://github.com/voxpupuli/openvox-ca/pull/486)).
 - `test:puppet` (`test/compose-puppet.yml`) runs OpenVox Server with its CA disabled, an OpenVox agent and OpenVoxDB, and checks catalog compilation, OpenVoxDB reporting, exported resources and CRL revocation through openvox-ca with genuine TLS.
 
 Sources: [Migration guide: differences to be aware of](https://github.com/voxpupuli/openvox-ca/blob/main/docs/migrating-from-puppet-server.md#differences-to-be-aware-of), [authorisation parity](https://github.com/voxpupuli/openvox-ca/blob/main/docs/migrating-from-puppet-server.md#authorisation-parity); [Configuration](https://github.com/voxpupuli/openvox-ca/blob/main/docs/configuration.md); [Testing](https://github.com/voxpupuli/openvox-ca/blob/main/docs/development/testing.md).
@@ -202,13 +242,11 @@ layout: section
 
 # Features at scale
 
-<!-- HA storage, OpenBao, Kubernetes export, metrics. -->
-
 ---
 
 # Scale out
 
-```mermaid {scale: 0.7}
+```mermaid {scale: 0.9}
 flowchart LR
   agents["agents"] --> lb["load balancer<br/>TLS passthrough"]
   lb --> r1["openvox-ca"]:::accent
@@ -223,14 +261,14 @@ flowchart LR
 - Any replica can sign, revoke and refresh the CRL; distributed locks keep them in step
 - Revocations reach every replica within a minute, through the CRL and the built-in OCSP responder
 - `openvox-ca-ctl migrate` moves a CA between backends
-- Each replica sizes itself to its cgroup: signing concurrency from the CPU limit, Go memory limits from the memory limit
+- Sizes itself to its cgroup's CPU and memory limits
 
 <!--
 - Single-node backends: `filesystem` (the default) and `sqlite`. Shared, multi-replica backends: `postgres`, `mysql` (incl. MariaDB), `etcd`, `redis` (incl. Valkey, direct or Sentinel). All pure Go, so the static and FIPS builds work with every one.
 - Coordination is automatic, per backend: PostgreSQL advisory locks, MySQL `GET_LOCK`, etcd lease-backed mutexes, Redis locks. A crashed replica's locks are released when its session or lease ends.
 - The CRL agents download is served straight from storage. What lags is each replica's own revocation verdicts (client certificates it accepts, OCSP answers): reloaded every `crl_sync_interval_sec` (60 s). The OCSP serial index reloads every `ocsp_index_sync_interval_sec` (5 min).
 - The load balancer must pass TLS through: the CA does its own mTLS.
-- **OCSP:** a built-in RFC 6960 responder (`POST /ocsp`, `GET /ocsp/{request}`) for verifiers that prefer it to CRLs; OpenVox agents use the CRL. Issued certificates advertise it only when `ocsp_url` is set. Responses are cached, with nonce support. After the alpha, [#593](https://github.com/voxpupuli/openvox-ca/pull/593) (open as of 13 November 2026) would make the responder off by default (`enable_ocsp`) and add a rate limit; check before the talk. Mention it, but don't push it: the web PKI is moving away from OCSP towards CRLs, so it's there for those who need it. See [HTTP API: OCSP](https://github.com/voxpupuli/openvox-ca/blob/main/docs/api.md#ocsp).
+- **OCSP:** a built-in RFC 6960 responder (`POST /ocsp`, `GET /ocsp/{request}`) for verifiers that prefer it to CRLs; OpenVox agents use the CRL. Issued certificates advertise it only when `ocsp_url` is set. Responses are cached, with nonce support. After the alpha, [#593](https://github.com/voxpupuli/openvox-ca/pull/593), merged on 17 November 2026 after 1.0.0-alpha1, makes the responder off by default (`enable_ocsp`) and adds a rate limit; in alpha1 it is always on. Mention it, but don't push it: the web PKI is moving away from OCSP towards CRLs, so it's there for those who need it. See [HTTP API: OCSP](https://github.com/voxpupuli/openvox-ca/blob/main/docs/api.md#ocsp).
 - `migrate` copies the CA cert and key, CRL, inventory and every issued certificate; it isn't transactional, so back up first. It refuses a source whose inventory integrity check fails, unless `--allow-unverified-source` ([#522](https://github.com/voxpupuli/openvox-ca/pull/522)).
 - **Sizing to the cgroup** (containers and systemd alike): the signing-concurrency default follows the CPU limit via Go's `GOMAXPROCS`; set it explicitly with OpenBao.
 - The launcher splits the cgroup memory limit into a `GOMEMLIMIT` per process, so the three processes don't each claim the whole budget.
@@ -242,10 +280,10 @@ Sources: [Configuration: bounding CA-key signing](https://github.com/voxpupuli/o
 
 # Keep the key out of the CA
 
-<div class="grid grid-cols-[2fr_3fr] gap-8 items-center">
+<div class="grid grid-cols-2 gap-10 items-center mt-4">
 <div>
 
-```mermaid {scale: 0.65}
+```mermaid {scale: 0.8}
 flowchart LR
   ca["openvox-ca<br/>no CA key"] -- "digest" --> bao["OpenBao Transit<br/>CA key"]:::accent
   bao -. "signature" .-> ca
@@ -256,15 +294,14 @@ flowchart LR
 </div>
 <div>
 
-- The key never exists in any openvox-ca process, on any host
-- Authenticates with AppRole or a token on a VM, or a Kubernetes ServiceAccount in a cluster
-- Works with every storage backend: it only replaces key custody
-- [OpenBao](https://openbao.org/) is the community fork of HashiCorp Vault, an OpenSSF (Linux Foundation) project. It aims to stay API-compatible, so Vault should work too
+- Never in any openvox-ca process, on any host
+- AppRole, token or Kubernetes ServiceAccount
+- Works with every storage backend
+- [OpenBao](https://openbao.org/); Vault should work too
 
-<div class="mt-4 text-lg" style="color: var(--ov-muted)">
-
-The trade-off: OpenBao's availability becomes the CA's.
-
+<div class="mt-4 px-4 py-2 rounded-lg text-base flex items-center gap-3" style="background: var(--ov-code-bg); border-left: 6px solid var(--ov-orange)">
+<span class="i-ph-warning-duotone text-2xl shrink-0" style="color: var(--ov-orange)"></span>
+<span>OpenBao’s availability becomes the CA’s</span>
 </div>
 </div>
 </div>
@@ -272,8 +309,8 @@ The trade-off: OpenBao's availability becomes the CA's.
 <!--
 - Set `ca_key_provider: openbao` and `openbao.key_name` alongside the existing `storage_backend`; the CA certificate, CSRs, CRL and inventory still live in storage.
 - Kubernetes auth is native: no Vault Agent sidecar.
-- It plugs into the same key-custody seam as the isolated signer; PKCS#11/HSM support is planned on the same seam.
-- Operational trade-off:
+- It uses the same key-custody interface as the isolated signer; PKCS#11/HSM support is planned through it too.
+- What it costs:
   - OpenBao must be reachable at startup, or the CA exits rather than start unable to sign.
   - While it's unreachable, signing fails; the CA re-authenticates every ~5 s and recovers without a restart.
   - Every signature is a network round trip. Set `ca_signing_concurrency` to what the Transit key can sustain (and remember it's per replica); `/ocsp` is unauthenticated and signs on a cache miss.
@@ -289,20 +326,22 @@ Sources: [OpenBao Transit-engine CA key](https://github.com/voxpupuli/openvox-ca
 <div class="grid grid-cols-2 gap-10">
 <div>
 
-### Helm chart
+### <span class="i-ph-steering-wheel-duotone inline-block align-middle mr-1" style="color: var(--ov-orange)"></span> Helm chart
 
 - Signed OCI artefact, versioned with the server
-- Ingress and Gateway API routes with TLS passthrough
+- Ingress and Gateway routes, TLS passthrough
 - Opt-in `ServiceMonitor` and network policies
 
-### Managed certificates <span class="text-base font-400" style="color: var(--ov-muted)">(new in 1.0)</span>
+### <span class="i-ph-certificate-duotone inline-block align-middle mr-1" style="color: var(--ov-orange)"></span> Managed certificates <span class="text-base font-400" style="color: var(--ov-muted)">(new in 1.0)</span>
 
-- Issues and renews certificates for OpenVox Server, OpenVoxDB and OpenVox View straight into Secrets: no hand-signing
+- Certificates for OpenVox Server, OpenVoxDB and OpenVox View, straight into Secrets
 
 </div>
 <div>
 
-### Export to Secrets and ConfigMaps
+### <span class="i-ph-export-duotone inline-block align-middle mr-1" style="color: var(--ov-orange)"></span> Export to Secrets and ConfigMaps
+
+<div style="--slidev-code-font-size: 18px; --slidev-code-line-height: 28px">
 
 ```yaml
 kubernetes_export:
@@ -315,12 +354,13 @@ kubernetes_export:
       crl: true
 ```
 
-An Ingress or Gateway can then verify client certificates against openvox-ca, and picks up every CRL change automatically
+</div>
 
 </div>
 </div>
 
 <!--
+- An Ingress or Gateway can verify client certificates against openvox-ca, and picks up every CRL change automatically.
 - **Why export:** publish the CA certificate and CRL where cluster workloads consume trust. An Ingress or Gateway validating client certificates (mTLS at the edge) can reference the Secret directly; the default data keys `ca.crt` and `ca.crl` are what ingress-nginx's client-certificate auth expects. Every revocation re-applies the Secret, so the edge enforces it without anyone copying files.
 - **Managed certificates** ([#336](https://github.com/voxpupuli/openvox-ca/pull/336) and [#322](https://github.com/voxpupuli/openvox-ca/pull/322), in 1.0.0-alpha1; [#344](https://github.com/voxpupuli/openvox-ca/pull/344) uses the same mechanism for the CA's own serving certificate): declare `managed_certs` entries (certname, extra names, TTL, `renew_before`) and the CA issues and renews each into a Secret in the component's namespace with `tls.crt`, `tls.key` and `ca.crt`. The Secret is the only copy of the private key. Goal: bring up OpenVox Server, OpenVoxDB and OpenVox View in Kubernetes without hand-issuing, converting and renewing certificates. It isn't a general-purpose cluster CA.
 - Chart: `helm install openvox-ca oci://ghcr.io/voxpupuli/openvox-ca-charts/openvox-ca`. Signed and attested like the images (verify with `cosign`). Dual-stack Services. Server settings pass straight through to the config file, so every option is reachable.
@@ -337,20 +377,35 @@ Sources: [Deploying with Helm](https://github.com/voxpupuli/openvox-ca/blob/main
 
 # Know before it breaks
 
-- **Prometheus exporter** on its own listener: CA and CRL expiry, every leaf certificate's expiry and status, pending CSRs, signing load, replica sync
-- **Alerting mixin** in Jsonnet: 29 ready-made alerts
-- **Health probes** for Kubernetes; `systemd` readiness, status line and watchdog on VMs
+<!-- REFRESH-BEFORE-TALK: Number of alerts in the mixin (“29 ready-made alerts”). As of 2026-12-01: 29 at v1.0.0-alpha1, 40 on main. Recompute: `gh api 'repos/voxpupuli/openvox-ca/contents/mixin/alerts.libsonnet?ref=TAG' --jq .content | base64 -d | grep -oE "alert: '[A-Za-z]+'" | sort -u | wc -l` with TAG set to the release the deck describes. Update the Alerting mixin card. -->
+
+<div class="grid grid-cols-3 gap-5 mb-6">
+<div class="rounded-xl p-5" style="background: var(--ov-code-bg); border-left: 6px solid var(--ov-orange)">
+<div class="flex items-center gap-3 text-xl font-700"><div class="i-ph-chart-line-duotone text-3xl shrink-0" style="color: var(--ov-orange)" />Metrics</div>
+<div class="mt-2 text-base" style="color: var(--ov-muted)">Prometheus: CA, CRL and leaf expiry, signing load</div>
+</div>
+<div class="rounded-xl p-5" style="background: var(--ov-code-bg); border-left: 6px solid var(--ov-orange)">
+<div class="flex items-center gap-3 text-xl font-700"><div class="i-ph-bell-ringing-duotone text-3xl shrink-0" style="color: var(--ov-orange)" />Alerting mixin</div>
+<div class="mt-2 text-base" style="color: var(--ov-muted)">29 ready-made alerts, in Jsonnet</div>
+</div>
+<div class="rounded-xl p-5" style="background: var(--ov-code-bg); border-left: 6px solid var(--ov-orange)">
+<div class="flex items-center gap-3 text-xl font-700"><div class="i-ph-heartbeat-duotone text-3xl shrink-0" style="color: var(--ov-orange)" />Health probes</div>
+<div class="mt-2 text-base" style="color: var(--ov-muted)">For Kubernetes; <code>systemd</code> readiness, status line and watchdog on VMs</div>
+</div>
+</div>
+
+<div class="mt-2 text-sm font-700 tracking-widest uppercase" style="color: var(--ov-muted)">Days until the CA certificate expires</div>
+
+<div style="--slidev-code-font-size: 20px; --slidev-code-line-height: 30px">
 
 ```text
-# Days until the CA certificate expires
 (openvoxca_ca_certificate_not_after_timestamp_seconds - time()) / 86400
-
-# Non-revoked leaf certificates expiring within 7 days
-openvoxca_leaf_certificate_not_after_timestamp_seconds{state!="revoked"} - time() < 7 * 86400
 ```
 
+</div>
+
 <!--
-**FIXME:** 29 alerts as of 1.0.0-alpha1. Open PRs would take it to 32 ([#589](https://github.com/voxpupuli/openvox-ca/pull/589), [#593](https://github.com/voxpupuli/openvox-ca/pull/593)); recount `mixin/alerts.libsonnet` before the talk.
+29 alerts in 1.0.0-alpha1; 40 on main as of 1 December 2026, after [#589](https://github.com/voxpupuli/openvox-ca/pull/589), [#593](https://github.com/voxpupuli/openvox-ca/pull/593) and later PRs. See the REFRESH-BEFORE-TALK comment on this slide.
 
 - Enable with `metrics_listen` (e.g. `127.0.0.1:9140`). Plain HTTP on a separate listener, served by the frontend process. Leaf metrics carry hostnames as labels, so keep it on loopback or a management network.
 - Series to call out: `openvoxca_ca_certificate_not_after_timestamp_seconds`, `openvoxca_crl_next_update_timestamp_seconds`, `openvoxca_leaf_certificate_not_after_timestamp_seconds`, `openvoxca_ca_signing_in_flight` / `_shed_total`, `openvoxca_crl_cached_number` (a replica's CRL behind the stored one).
@@ -358,6 +413,8 @@ openvoxca_leaf_certificate_not_after_timestamp_seconds{state!="revoked"} - time(
 - A failed gather no longer drops the storage-derived series: the expiry metrics hold their last good values for up to an hour, so expiry alerts keep their `for` clocks running on a CA under load. The leaf expiry gather now reads the certificate index on SQL, etcd and Redis rather than parsing every certificate ([#553](https://github.com/voxpupuli/openvox-ca/pull/553)).
 - The mixin's alerts cover exporter health, CA/CRL/leaf expiry, pending requests, CRL update and sync failures, OCSP index sync, delayed revocations, the upstream CRL chain, client trust domains, and Kubernetes export failures. Thresholds are configurable.
 - `/healthz/live`, `/healthz/ready`, `/healthz/startup`. Under systemd: `Type=notify`, a live status line (listener, CA expiry, CRL freshness) and watchdog keep-alives.
+
+- Another useful query, non-revoked leaf certificates expiring within 7 days: `openvoxca_leaf_certificate_not_after_timestamp_seconds{state!="revoked"} - time() < 7 * 86400`
 
 Sources: [Metrics & monitoring](https://github.com/voxpupuli/openvox-ca/blob/main/docs/metrics.md); [alerting mixin](https://github.com/voxpupuli/openvox-ca/blob/main/mixin/); [Running under systemd](https://github.com/voxpupuli/openvox-ca/blob/main/docs/systemd.md).
 -->

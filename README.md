@@ -29,8 +29,8 @@ Talks use a local Slidev theme in `theme/`, selected with `theme: ./theme` in `s
 | Layout | Use |
 | ------ | --- |
 | `cover` | Title slide (always the first slide): dark, with the OpenVox mark on the right |
-| `section` | Section dividers: orange, with a large faint mark behind the title |
-| `default` | Content slides: white, with a small mark in the bottom-right corner |
+| `section` | Section dividers: orange, with a large faint mark behind the title and the slide number in the bottom-right corner |
+| `default` | Content slides: white, with a small mark and the slide number in the bottom-right corner |
 | `end` | Closing slide: dark, with the OpenVox logo and the logo attribution |
 
 Other built-in Slidev layouts (`two-cols`, `image-right` and so on) still work and pick up the theme's colours and typography.
@@ -77,6 +77,10 @@ PDFs aren't committed. On every push to `main` that changes anything in a talk's
 Slide content is licensed under [Creative Commons Attribution 4.0 International (CC BY 4.0)](LICENSE). You're free to share and adapt it, provided you credit the authors.
 
 The OpenVox logos in `talks/*/theme/assets/` are © 2025 Romain Tartière (concept) and André Ringel (final touches), and are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), not CC BY 4.0. They're included unmodified, and the theme's closing slide carries the required attribution. If you modify the logos, your modified versions must also be shared under CC BY-SA 4.0. See `theme/assets/README.md` in each talk for the source and file mapping.
+
+The Go gopher in `talks/2027-cfgmgmtcamp/assets/go-gopher.svg` was designed by Renee French and is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It's copied unmodified from [golang/website](https://github.com/golang/website/blob/master/_content/images/gophers/front.svg) and credited on the slide where it appears.
+
+The Vox Pupuli 8-bit vox in `talks/2027-cfgmgmtcamp/assets/voxpupuli-8bit-vox.svg` is by Shelly Coen and is licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). It's copied unmodified from [voxpupuli/logos](https://github.com/voxpupuli/logos/blob/ed3a699ccea26916d70739a1bc1e90a1539ff0da/images/8bit-vox.svg) at commit `ed3a699` and credited on the slide where it appears.
 
 The Slidev theme code in `talks/*/theme/` (layouts, styles and configuration, but not the logos) is licensed under the [MIT licence](talks/2027-cfgmgmtcamp/theme/LICENSE), as CC licences aren't designed for code.
 
