@@ -8,7 +8,7 @@ layout: section
 
 # Where this started
 
-<!-- REFRESH-BEFORE-TALK: Latest openvox-ca release in the timeline’s “Today” stop. As of 2026-12-01: 1.0.0-alpha1. Recompute: `gh release list -R voxpupuli/openvox-ca --limit 1`. If newer, update this stop and every `1.0.0-alpha1` in pages/ (`grep -rn 1.0.0-alpha1 pages/`). -->
+<!-- REFRESH-BEFORE-TALK: Latest openvox-ca release in the timeline’s “Today” stop. As of 2026-12-01: 1.0.0-beta1. Recompute: `gh release list -R voxpupuli/openvox-ca --limit 1`. If newer, update this stop and every `1.0.0-beta1` in pages/ (`grep -rn 1.0.0-beta1 pages/`). -->
 
 <div class="relative grid grid-cols-4 gap-6 mt-8 mb-10 text-center">
   <div class="absolute h-1 rounded-full" style="top: calc(4.75rem - 2px); left: 12.5%; width: 25%; background: repeating-linear-gradient(90deg, var(--ov-muted) 0 10px, transparent 10px 18px)"></div>
@@ -40,7 +40,7 @@ layout: section
     <div class="h-8 mb-3 text-sm font-700 tracking-widest uppercase" style="color: var(--ov-muted)">Today</div>
     <div class="w-16 h-16 mx-auto rounded-full flex items-center justify-center border-4 shadow-lg" style="border-color: var(--ov-ink); background: var(--ov-orange)"><div class="i-ph-rocket-launch-duotone text-3xl" /></div>
     <div class="mt-4 text-xl font-700">openvox-ca</div>
-    <div class="text-base" style="color: var(--ov-muted)">1.0.0-alpha1</div>
+    <div class="text-base" style="color: var(--ov-muted)">1.0.0-beta1</div>
   </div>
 </div>
 

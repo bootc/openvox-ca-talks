@@ -78,7 +78,7 @@ Source: openvox-ca [`docs/migrating-from-puppet-server.md`](https://github.com/v
 </div>
 
 <!--
-- The `filesystem` backend (the default) reads and writes an OpenVox Server cadir as it stands ([#399](https://github.com/voxpupuli/openvox-ca/pull/399), in 1.0.0-alpha1): the CA key at `ca_key.pem`, and `inventory.txt` as OpenVox Server wrote it, revoked and expired history included, so revoking by name works for certificates OpenVox Server issued. New lines are appended in OpenVox Server's own format; nothing existing is rewritten.
+- The `filesystem` backend (the default) reads and writes an OpenVox Server cadir as it stands ([#399](https://github.com/voxpupuli/openvox-ca/pull/399), since 1.0.0-alpha1): the CA key at `ca_key.pem`, and `inventory.txt` as OpenVox Server wrote it, revoked and expired history included, so revoking by name works for certificates OpenVox Server issued. New lines are appended in OpenVox Server's own format; nothing existing is rewritten.
 - openvox-ca adds what it needs beside OpenVox Server's files (`.inventory.hmac`, `private/`, `locks/`); OpenVox Server ignores them. It leaves `serial` and the `infra_*` files alone, so OpenVox Server carries on from its own counter if the directory is handed back.
 - It has to run as OpenVox Server's user (`puppet`), which the shipped systemd unit and packages already do.
 - The responses on `/puppet-ca/v1` are checked in CI against a contract recorded from a real OpenVox Server ([#415](https://github.com/voxpupuli/openvox-ca/pull/415)); the remaining differences are listed in the API docs.
@@ -129,10 +129,10 @@ flowchart LR
 - Storage backends share one contract: CA cert and key, CRL, inventory, CSRs and issued certificates. `filesystem` is the default (an OpenVox Server-style cadir); the HA backends come in the next section.
 - Key custody: a plain file, a file encrypted at rest with AES-256-GCM, or an OpenBao Transit key that never leaves OpenBao. An existing plaintext key can now be encrypted where it is, or on its way into a new store, with `openvox-ca-ctl import --encrypt-ca-key` or `migrate` ([#577](https://github.com/voxpupuli/openvox-ca/pull/577)).
 - Crypto is `crypto/x509` and `net/http` from the standard library, with cgo off, so the normal build is a single static binary.
-- Ways to install [1.0.0-alpha1](https://github.com/voxpupuli/openvox-ca/releases/tag/v1.0.0-alpha1) (a pre-release, 13 November 2026): tarballs with SBOMs and signed provenance; container images `ghcr.io/voxpupuli/openvox-ca:1.0.0-alpha1` (and `-alpine`); the Helm chart from `oci://ghcr.io/voxpupuli/openvox-ca-charts/openvox-ca --version 1.0.0-alpha1`; and `.deb` and `.rpm` packages, as release assets only (no apt or yum repository yet, [#257](https://github.com/voxpupuli/openvox-ca/issues/257); RPMs unsigned, [#256](https://github.com/voxpupuli/openvox-ca/issues/256)).
+- Ways to install [1.0.0-beta1](https://github.com/voxpupuli/openvox-ca/releases/tag/v1.0.0-beta1) (a pre-release, 1 December 2026): tarballs with SBOMs and signed provenance; container images `ghcr.io/voxpupuli/openvox-ca:1.0.0-beta1` (distroless, the default) and `:1.0.0-beta1-alpine`, both running as uid 65532 with a `HEALTHCHECK` ([#619](https://github.com/voxpupuli/openvox-ca/pull/619), [#643](https://github.com/voxpupuli/openvox-ca/pull/643), [#645](https://github.com/voxpupuli/openvox-ca/pull/645), [#623](https://github.com/voxpupuli/openvox-ca/pull/623); the CentOS Stream image is gone); the Helm chart from `oci://ghcr.io/voxpupuli/openvox-ca-charts/openvox-ca --version 1.0.0-beta1`, which now needs Kubernetes 1.34 or later ([#622](https://github.com/voxpupuli/openvox-ca/pull/622)); and `.deb` and `.rpm` packages, as release assets only (no apt or yum repository yet, [#257](https://github.com/voxpupuli/openvox-ca/issues/257); RPMs unsigned, [#256](https://github.com/voxpupuli/openvox-ca/issues/256)).
   - The packages run the CA as `puppet` and provision a CA on first start. On Debian and Ubuntu, `apt install` starts it, unless it finds an existing CA or OpenVox Server; on EL, `dnf install` installs only ([#557](https://github.com/voxpupuli/openvox-ca/pull/557), [#558](https://github.com/voxpupuli/openvox-ca/pull/558)).
 - Configuration is strict: an unknown config key or a malformed `OPENVOX_CA_*` value refuses startup, naming it ([#554](https://github.com/voxpupuli/openvox-ca/pull/554)), and the filesystem backend refuses another backend's settings rather than quietly starting on an empty store ([#573](https://github.com/voxpupuli/openvox-ca/pull/573)).
-- FIPS in 1.0.0-alpha1: separate `_fips` release tarballs for linux/amd64 and linux/arm64, built with `GOEXPERIMENT=boringcrypto`. BoringCrypto needs cgo, so these are dynamically linked. The release workflow checks every `_fips` artefact really is a BoringCrypto build. All storage backends work with it. No FIPS container image or deb/rpm package yet.
+- FIPS in 1.0.0-beta1: separate `_fips` release tarballs for linux/amd64 and linux/arm64, built with `GOEXPERIMENT=boringcrypto`. BoringCrypto needs cgo, so these are dynamically linked. The release workflow checks every `_fips` artefact really is a BoringCrypto build. All storage backends work with it. No FIPS container image or deb/rpm package yet.
 - Planned, not on the 1.0.0 milestone ([#329](https://github.com/voxpupuli/openvox-ca/issues/329)): move to Go's native FIPS 140-3 module, building with `GOFIPS140=certified` ([#330](https://github.com/voxpupuli/openvox-ca/issues/330)). No cgo, so the FIPS binary becomes static too, which makes a FIPS image ([#328](https://github.com/voxpupuli/openvox-ca/issues/328)) and `openvox-ca-fips` packages ([#333](https://github.com/voxpupuli/openvox-ca/issues/333)) cheap.
   - The Go Cryptographic Module holds CMVP certificate #5247 (FIPS 140-3, Level 1, active, sunset 2031-04-26); BoringCrypto's #4735 sunsets in 2029. Statuses as researched on 2026-09-11 ([#318](https://github.com/voxpupuli/openvox-ca/issues/318)): **check again before quoting**.
   - Wording: "uses a FIPS 140-3 validated cryptographic module", never "openvox-ca is FIPS certified". Only a `GOFIPS140=certified` build is covered by #5247; `GODEBUG=fips140=on` alone runs unvalidated code ([#331](https://github.com/voxpupuli/openvox-ca/issues/331)).
@@ -180,7 +180,7 @@ Sources: [CA key security: process isolation](https://github.com/voxpupuli/openv
 </div>
 
 <!--
-- openvox-ca reads and writes the OpenVox Server cadir as-is ([#399](https://github.com/voxpupuli/openvox-ca/pull/399), in 1.0.0-alpha1): `cadir` points at the existing directory (`/etc/puppetlabs/puppet/ssl/ca` or `/etc/puppetlabs/puppetserver/ca`). There's nothing to import or rebuild. Importing into a separate directory is still an option.
+- openvox-ca reads and writes the OpenVox Server cadir as-is ([#399](https://github.com/voxpupuli/openvox-ca/pull/399), since 1.0.0-alpha1): `cadir` points at the existing directory (`/etc/puppetlabs/puppet/ssl/ca` or `/etc/puppetlabs/puppetserver/ca`). There's nothing to import or rebuild. Importing into a separate directory is still an option.
 - openvox-ca runs as `puppet`, the same user as OpenVox Server, so both can read the key and inventory; the shipped systemd unit and packages already do.
 - Installing the `.deb` on the OpenVox Server host: it leaves itself stopped and disabled when it finds the existing CA or OpenVox Server, and says so (`neither enabled nor started`). If it doesn't, `systemctl disable --now openvox-ca` straight away, so there aren't two CAs writing to one directory before step 2. The `.rpm` never starts on install.
 - Step 2: a single OpenVox Server can't share its hostname and port with openvox-ca, so agents need `ca_server` (and `ca_port` if not 8140). Roll that out with OpenVox before the cutover.
@@ -259,7 +259,7 @@ flowchart LR
 ```
 
 - Any replica can sign, revoke and refresh the CRL; distributed locks keep them in step
-- Revocations reach every replica within a minute, through the CRL and the built-in OCSP responder
+- Revocations reach every replica within a minute, through the CRL (and OCSP, if enabled)
 - `openvox-ca-ctl migrate` moves a CA between backends
 - Sizes itself to its cgroup's CPU and memory limits
 
@@ -268,7 +268,7 @@ flowchart LR
 - Coordination is automatic, per backend: PostgreSQL advisory locks, MySQL `GET_LOCK`, etcd lease-backed mutexes, Redis locks. A crashed replica's locks are released when its session or lease ends.
 - The CRL agents download is served straight from storage. What lags is each replica's own revocation verdicts (client certificates it accepts, OCSP answers): reloaded every `crl_sync_interval_sec` (60 s). The OCSP serial index reloads every `ocsp_index_sync_interval_sec` (5 min).
 - The load balancer must pass TLS through: the CA does its own mTLS.
-- **OCSP:** a built-in RFC 6960 responder (`POST /ocsp`, `GET /ocsp/{request}`) for verifiers that prefer it to CRLs; OpenVox agents use the CRL. Issued certificates advertise it only when `ocsp_url` is set. Responses are cached, with nonce support. After the alpha, [#593](https://github.com/voxpupuli/openvox-ca/pull/593), merged on 17 November 2026 after 1.0.0-alpha1, makes the responder off by default (`enable_ocsp`) and adds a rate limit; in alpha1 it is always on. Mention it, but don't push it: the web PKI is moving away from OCSP towards CRLs, so it's there for those who need it. See [HTTP API: OCSP](https://github.com/voxpupuli/openvox-ca/blob/main/docs/api.md#ocsp).
+- **OCSP:** a built-in RFC 6960 responder (`POST /ocsp`, `GET /ocsp/{request}`) for verifiers that prefer it to CRLs; OpenVox agents use the CRL. Issued certificates advertise it only when `ocsp_url` is set. Responses are cached, with nonce support. Since 1.0.0-beta1 the responder is off unless `enable_ocsp` is set, and rate-limited per client (`ocsp_rate_limit`, 300 requests per IP per minute by default) ([#593](https://github.com/voxpupuli/openvox-ca/pull/593)). Mention it, but don't push it: the web PKI is moving away from OCSP towards CRLs, so it's there for those who need it. See [HTTP API: OCSP](https://github.com/voxpupuli/openvox-ca/blob/main/docs/api.md#ocsp).
 - `migrate` copies the CA cert and key, CRL, inventory and every issued certificate; it isn't transactional, so back up first. It refuses a source whose inventory integrity check fails, unless `--allow-unverified-source` ([#522](https://github.com/voxpupuli/openvox-ca/pull/522)).
 - **Sizing to the cgroup** (containers and systemd alike): the signing-concurrency default follows the CPU limit via Go's `GOMAXPROCS`; set it explicitly with OpenBao.
 - The launcher splits the cgroup memory limit into a `GOMEMLIMIT` per process, so the three processes don't each claim the whole budget.
@@ -362,13 +362,14 @@ kubernetes_export:
 <!--
 - An Ingress or Gateway can verify client certificates against openvox-ca, and picks up every CRL change automatically.
 - **Why export:** publish the CA certificate and CRL where cluster workloads consume trust. An Ingress or Gateway validating client certificates (mTLS at the edge) can reference the Secret directly; the default data keys `ca.crt` and `ca.crl` are what ingress-nginx's client-certificate auth expects. Every revocation re-applies the Secret, so the edge enforces it without anyone copying files.
-- **Managed certificates** ([#336](https://github.com/voxpupuli/openvox-ca/pull/336) and [#322](https://github.com/voxpupuli/openvox-ca/pull/322), in 1.0.0-alpha1; [#344](https://github.com/voxpupuli/openvox-ca/pull/344) uses the same mechanism for the CA's own serving certificate): declare `managed_certs` entries (certname, extra names, TTL, `renew_before`) and the CA issues and renews each into a Secret in the component's namespace with `tls.crt`, `tls.key` and `ca.crt`. The Secret is the only copy of the private key. Goal: bring up OpenVox Server, OpenVoxDB and OpenVox View in Kubernetes without hand-issuing, converting and renewing certificates. It isn't a general-purpose cluster CA.
+- **Managed certificates** ([#336](https://github.com/voxpupuli/openvox-ca/pull/336) and [#322](https://github.com/voxpupuli/openvox-ca/pull/322), since 1.0.0-alpha1; [#344](https://github.com/voxpupuli/openvox-ca/pull/344) uses the same mechanism for the CA's own serving certificate): declare `managed_certs` entries (certname, extra names, TTL, `renew_before`) and the CA issues and renews each into a Secret in the component's namespace with `tls.crt`, `tls.key` and `ca.crt`. The Secret is the only copy of the private key. Goal: bring up OpenVox Server, OpenVoxDB and OpenVox View in Kubernetes without hand-issuing, converting and renewing certificates. It isn't a general-purpose cluster CA.
 - Chart: `helm install openvox-ca oci://ghcr.io/voxpupuli/openvox-ca-charts/openvox-ca`. Signed and attested like the images (verify with `cosign`). Dual-stack Services. Server settings pass straight through to the config file, so every option is reachable.
 - Default is the filesystem backend on a PVC, kept on `helm uninstall`; for replicas, switch to a shared backend and turn persistence off. The chart refuses more than one replica on `filesystem` or `sqlite` ([#519](https://github.com/voxpupuli/openvox-ca/pull/519)).
 - Kubernetes export publishes the CA certificate and/or CRL into any number of Secrets or ConfigMaps, via in-cluster server-side apply. Other workloads mount them as a trust bundle or for CRL checks, with no HTTP fetches or shared volumes.
   - Names, namespaces, data keys, labels, annotations and Secret `type` are configurable; `cert_scope`/`crl_scope` choose how much of the chain to publish.
   - Reconciled at startup and whenever the CRL changes (revoke, reissue, refresh, cleanup). Safe from every replica, thanks to server-side apply.
   - In-cluster ServiceAccount only; PEM only; objects aren't deleted when a target is removed.
+- Outside Kubernetes, `file_export` (new in 1.0.0-beta1, [#589](https://github.com/voxpupuli/openvox-ca/pull/589)) keeps the CA certificate and CRL current on disk, for example for a host's `localcacert` and `hostcrl` when the CA state lives in a database. See [File export](https://github.com/voxpupuli/openvox-ca/blob/main/docs/file-export.md).
 
 Sources: [Deploying with Helm](https://github.com/voxpupuli/openvox-ca/blob/main/docs/helm-chart.md); [Kubernetes export](https://github.com/voxpupuli/openvox-ca/blob/main/docs/kubernetes-export.md).
 -->
@@ -377,7 +378,7 @@ Sources: [Deploying with Helm](https://github.com/voxpupuli/openvox-ca/blob/main
 
 # Know before it breaks
 
-<!-- REFRESH-BEFORE-TALK: Number of alerts in the mixin (“29 ready-made alerts”). As of 2026-12-01: 29 at v1.0.0-alpha1, 40 on main. Recompute: `gh api 'repos/voxpupuli/openvox-ca/contents/mixin/alerts.libsonnet?ref=TAG' --jq .content | base64 -d | grep -oE "alert: '[A-Za-z]+'" | sort -u | wc -l` with TAG set to the release the deck describes. Update the Alerting mixin card. -->
+<!-- REFRESH-BEFORE-TALK: Number of alerts in the mixin (“29 ready-made alerts”). As of 2026-12-01: 40 at v1.0.0-beta1 (and on main). Recompute: `gh api 'repos/voxpupuli/openvox-ca/contents/mixin/alerts.libsonnet?ref=TAG' --jq .content | base64 -d | grep -oE "alert: '[A-Za-z]+'" | sort -u | wc -l` with TAG set to the release the deck describes. Update the Alerting mixin card. -->
 
 <div class="grid grid-cols-3 gap-5 mb-6">
 <div class="rounded-xl p-5" style="background: var(--ov-code-bg); border-left: 6px solid var(--ov-orange)">
@@ -386,7 +387,7 @@ Sources: [Deploying with Helm](https://github.com/voxpupuli/openvox-ca/blob/main
 </div>
 <div class="rounded-xl p-5" style="background: var(--ov-code-bg); border-left: 6px solid var(--ov-orange)">
 <div class="flex items-center gap-3 text-xl font-700"><div class="i-ph-bell-ringing-duotone text-3xl shrink-0" style="color: var(--ov-orange)" />Alerting mixin</div>
-<div class="mt-2 text-base" style="color: var(--ov-muted)">29 ready-made alerts, in Jsonnet</div>
+<div class="mt-2 text-base" style="color: var(--ov-muted)">40 ready-made alerts, in Jsonnet</div>
 </div>
 <div class="rounded-xl p-5" style="background: var(--ov-code-bg); border-left: 6px solid var(--ov-orange)">
 <div class="flex items-center gap-3 text-xl font-700"><div class="i-ph-heartbeat-duotone text-3xl shrink-0" style="color: var(--ov-orange)" />Health probes</div>
@@ -405,11 +406,11 @@ Sources: [Deploying with Helm](https://github.com/voxpupuli/openvox-ca/blob/main
 </div>
 
 <!--
-29 alerts in 1.0.0-alpha1; 40 on main as of 1 December 2026, after [#589](https://github.com/voxpupuli/openvox-ca/pull/589), [#593](https://github.com/voxpupuli/openvox-ca/pull/593) and later PRs. See the REFRESH-BEFORE-TALK comment on this slide.
+40 alerts in 1.0.0-beta1, up from 29 in 1.0.0-alpha1, after [#589](https://github.com/voxpupuli/openvox-ca/pull/589), [#593](https://github.com/voxpupuli/openvox-ca/pull/593) and later PRs. See the REFRESH-BEFORE-TALK comment on this slide.
 
 - Enable with `metrics_listen` (e.g. `127.0.0.1:9140`). Plain HTTP on a separate listener, served by the frontend process. Leaf metrics carry hostnames as labels, so keep it on loopback or a management network.
 - Series to call out: `openvoxca_ca_certificate_not_after_timestamp_seconds`, `openvoxca_crl_next_update_timestamp_seconds`, `openvoxca_leaf_certificate_not_after_timestamp_seconds`, `openvoxca_ca_signing_in_flight` / `_shed_total`, `openvoxca_crl_cached_number` (a replica's CRL behind the stored one).
-- Metrics are `openvoxca_*` and alerts `OpenVoxCA*` since the rename to OpenVox CA ([#507](https://github.com/voxpupuli/openvox-ca/pull/507), in 1.0.0-alpha1; environment variables are now `OPENVOX_CA_*` and paths `/etc/openvox-ca`, `/var/lib/openvox-ca`). The `/puppet-ca/v1` API path doesn't change.
+- Metrics are `openvoxca_*` and alerts `OpenVoxCA*` since the rename to OpenVox CA ([#507](https://github.com/voxpupuli/openvox-ca/pull/507), since 1.0.0-alpha1; environment variables are now `OPENVOX_CA_*` and paths `/etc/openvox-ca`, `/var/lib/openvox-ca`). The `/puppet-ca/v1` API path doesn't change.
 - A failed gather no longer drops the storage-derived series: the expiry metrics hold their last good values for up to an hour, so expiry alerts keep their `for` clocks running on a CA under load. The leaf expiry gather now reads the certificate index on SQL, etcd and Redis rather than parsing every certificate ([#553](https://github.com/voxpupuli/openvox-ca/pull/553)).
 - The mixin's alerts cover exporter health, CA/CRL/leaf expiry, pending requests, CRL update and sync failures, OCSP index sync, delayed revocations, the upstream CRL chain, client trust domains, and Kubernetes export failures. Thresholds are configurable.
 - `/healthz/live`, `/healthz/ready`, `/healthz/startup`. Under systemd: `Type=notify`, a live status line (listener, CA expiry, CRL freshness) and watchdog keep-alives.
